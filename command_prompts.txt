@@ -1,0 +1,19 @@
+Make Virtual Environment first:
+1 | // Ensure Python is installed
+2 | python --version
+3 | // Create a virtual environment
+4 | python -m venv .venv
+5 | // Activate virtual environment
+6 | .venv/Scripts/activate.bat --> forward slash is supposed to be backward slash
+
+Install Django, start project, start app:
+7 | // Install Django
+8 | python -m pip install django
+9 | // Check Django version
+10| python -m django --version
+11| // Create a Django Project
+12| django-admin startproject {project_name} .
+13| // Run server
+14| python manage.py runserver
+15| // Create an app
+16| python manage.py startapp easy_app1
