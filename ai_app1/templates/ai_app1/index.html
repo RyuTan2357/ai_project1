@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BINUS Maya Smart Parking</title>
+  {% comment %} Served by ai_app1.views.index; data comes from /api/ endpoints. {% endcomment %}
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            binusBlue: '#005BAC',
+            binusLightBlue: '#0070C0',
+            binusOrange: '#F37021',
+            sspsDark: '#0F1E2E',
+            sspsPanel: '#16283D',
+            emeraldOpt: '#10B981',
+            surface: '#F4F6F9',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0b1622;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Mobile app shell centered on desktop */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 932px;
+      background: #F4F6F9;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+    }
+    @media (min-width: 480px) {
+      .app-shell {
+        height: 92vh;
+        border-radius: 38px;
+        border: 7px solid #1E293B;
+      }
+    }
+
+    /* Custom scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Pulsing animations for navigation pin & user puck */
+    @keyframes pulseRing {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-origin: center;
+      animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes dashMove {
+      to { stroke-dashoffset: -28; }
+    }
+    .route-dash {
+      animation: dashMove 0.9s linear infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.25s ease-out forwards; }
+
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #005BAC;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile App Container -->
+  <div class="app-shell">
+
+    <!-- Realistic Mobile Status Bar -->
+    <div class="bg-binusBlue text-white px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-semibold shrink-0 z-30">
+      <span id="status-clock" title="Simulated time">--:--</span>
+      <div class="w-20 h-4 bg-black/25 rounded-full hidden sm:block"></div>
+      <div class="flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+        <div class="w-5 h-2.5 border border-white/80 rounded-sm p-[1px] flex items-center">
+          <div class="h-full w-4/5 bg-white rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Top Header (BINUS Maya + SSPS Live Pill) -->
+    <header class="bg-binusBlue text-white px-4 pb-3 pt-1 flex items-center justify-between shadow-md shrink-0 z-30">
+      <div class="flex items-center gap-2.5">
+        <!-- Minimal BINUS Maya Logo Mark -->
+        <div class="w-9 h-9 rounded-xl bg-white text-binusBlue flex items-center justify-center font-extrabold text-sm shadow-sm">
+          BM
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-sm font-bold tracking-tight">Smart Parking</h1>
+          <p class="text-[10px] text-white/80 font-medium">BINUS Maya • Outdoor Lot A</p>
+        </div>
+      </div>
+
+      <!-- SSPS Live Telemetry Dark Pill Badge -->
+      <div class="bg-sspsDark border border-cyan-500/30 text-white px-2.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-inner">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-[10px] font-bold tracking-wide text-cyan-300">SSPS</span>
+        <span id="live-occupancy-badge" class="text-[11px] font-bold text-white">--/40 Free</span>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT VIEWS -->
+    <main class="flex-1 relative overflow-hidden">
+
+      <!-- ==================== TAB 1: MAP & NAVIGATION ==================== -->
+      <section id="tab-map" class="absolute inset-0 flex flex-col">
+
+        <!-- Google Maps Style Floating Turn-by-Turn Banner -->
+        <div id="nav-banner" class="hidden absolute top-3 left-3 right-3 z-20 pop-in">
+          <div class="bg-[#0B5D3E] text-white rounded-2xl p-3 shadow-xl flex items-center gap-3 border border-white/15">
+            <div id="nav-arrow-box" class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div id="nav-instruction" class="text-sm font-bold truncate">Head north on Lane B</div>
+              <div class="flex items-center gap-2 text-[11px] text-emerald-100 mt-0.5">
+                <span id="nav-dist-eta" class="font-semibold">24m • ~1 min</span>
+                <span>•</span>
+                <span id="nav-target-label" class="font-semibold text-amber-300">Slot B-05</span>
+              </div>
+            </div>
+            <button onclick="stopNavigation()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Cancel Route">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle floating hint when no route active -->
+        <div id="map-hint-pill" class="absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-white/95 backdrop-blur px-3 py-1 rounded-full shadow-md border border-slate-200 flex items-center gap-1.5 text-[11px] font-medium text-slate-600 pointer-events-none whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Tap empty slot to inspect • Find best spot
+        </div>
+
+        <!-- Interactive SVG Parking Lot Map (Top-Down Google Maps Style) -->
+        <div class="flex-1 bg-[#E5EAEF] relative overflow-hidden flex items-center justify-center p-2">
+          <svg id="parking-svg" viewBox="0 0 400 540" class="w-full h-full max-h-[620px] select-none rounded-2xl shadow-inner bg-[#DCE3E8]" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Soft tree canopy shadow -->
+              <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-opacity="0.22"/>
+              </filter>
+              <!-- Asphalt subtle pattern -->
+              <pattern id="asphalt" width="12" height="12" patternUnits="userSpaceOnUse">
+                <rect width="12" height="12" fill="#3B4552"/>
+                <circle cx="2" cy="3" r="0.6" fill="#4B5563" opacity="0.5"/>
+                <circle cx="9" cy="8" r="0.5" fill="#2D3748" opacity="0.6"/>
+              </pattern>
+            </defs>
+
+            <!-- Campus Building / Walkway Exit (TOP) -->
+            <rect x="0" y="0" width="400" height="48" fill="#005BAC"/>
+            <rect x="0" y="42" width="400" height="6" fill="#F37021"/>
+            <text x="200" y="23" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800" letter-spacing="0.8">BINUS CAMPUS BUILDING &amp; WALKWAY</text>
+            <text x="200" y="36" text-anchor="middle" fill="#BFDBFE" font-size="8.5" font-weight="600">Pedestrian Exit • Lobby North</text>
+
+            <!-- Outer Perimeter Grass / Trees -->
+            <rect x="0" y="48" width="12" height="444" fill="#2E7D32"/>
+            <rect x="388" y="48" width="12" height="444" fill="#2E7D32"/>
+
+            <!-- Driving Lanes Background (Asphalt) -->
+            <rect x="12" y="48" width="376" height="444" fill="url(#asphalt)"/>
+
+            <!-- Top Turnaround Loop Road -->
+            <rect x="12" y="48" width="376" height="32" fill="#334155"/>
+            <line x1="25" y1="64" x2="375" y2="64" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.6"/>
+
+            <!-- Bottom Main Access Road -->
+            <rect x="12" y="460" width="376" height="32" fill="#334155"/>
+            <line x1="25" y1="476" x2="375" y2="476" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.6"/>
+
+            <!-- Tree-Lined Median Strips separating the 4 Columns -->
+            <!-- Left Tree Strip (between A & B) -->
+            <rect x="94" y="82" width="12" height="376" rx="6" fill="#166534"/>
+            <!-- Center Tree Strip (between B & C) -->
+            <rect x="194" y="82" width="12" height="376" rx="6" fill="#166534"/>
+            <!-- Right Tree Strip (between C & D) -->
+            <rect x="294" y="82" width="12" height="376" rx="6" fill="#166534"/>
+
+            <!-- Yellow One-Way Directional Arrows on Driving Lanes -->
+            <g id="lane-arrows" fill="#FBBF24" opacity="0.85"></g>
+
+            <!-- Tree Canopies (injected by JS for crisp realism) -->
+            <g id="trees-layer" filter="url(#shadow)"></g>
+
+            <!-- Parking Slots Layer (40 slots: A1-A10, B1-B10, C1-C10, D1-D10) -->
+            <g id="slots-layer"></g>
+
+            <!-- Route Polyline Layer (Google Maps Style) -->
+            <g id="route-layer"></g>
+
+            <!-- Optimal Target Pin Layer -->
+            <g id="target-pin-layer"></g>
+
+            <!-- User's Car Directional Puck Layer -->
+            <g id="user-car-layer"></g>
+
+            <!-- Campus Entrance / Main Gate (BOTTOM) -->
+            <rect x="0" y="492" width="400" height="48" fill="#1E293B"/>
+            <rect x="135" y="492" width="130" height="6" fill="#10B981"/>
+            <text x="200" y="514" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="0.6">MAIN GATE ENTRANCE</text>
+            <text x="200" y="528" text-anchor="middle" fill="#94A3B8" font-size="8.5" font-weight="600">SSPS Boom Barrier • Entry Point</text>
+          </svg>
+
+        </div>
+
+        <!-- Bottom Action Sheet on Map Tab -->
+        <div class="bg-white border-t border-slate-200 px-4 pt-3 pb-2.5 rounded-t-3xl shadow-[0_-6px_25px_rgba(0,0,0,0.06)] z-20 shrink-0">
+          <!-- Selected / Optimal Slot Summary Row -->
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <div id="slot-summary-icon" class="w-10 h-10 rounded-xl bg-binusBlue/10 text-binusBlue flex items-center justify-center font-extrabold text-sm">
+                P
+              </div>
+              <div>
+                <div id="slot-summary-title" class="text-sm font-bold text-slate-800">Ready to find a spot</div>
+                <div id="slot-summary-sub" class="text-[11px] text-slate-500">Find best spot or tap a green slot</div>
+              </div>
+            </div>
+            <div id="slot-summary-badge" class="hidden px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+              Best Match
+            </div>
+          </div>
+
+          <!-- Primary CTA Buttons -->
+          <div class="flex gap-2">
+            <button onclick="findBestSpot()" class="flex-1 bg-binusOrange hover:bg-orange-600 active:scale-[0.98] text-white font-bold text-xs py-3 rounded-xl shadow-md shadow-orange-500/25 flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              Find Best Spot
+            </button>
+            <button id="btn-start-nav" onclick="startNavigation()" disabled class="flex-1 bg-binusBlue disabled:bg-slate-200 disabled:text-slate-400 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs py-3 rounded-xl shadow-md shadow-blue-500/20 disabled:shadow-none flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+              </svg>
+              Start Navigation
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: LOT SIMULATION ==================== -->
+      <section id="tab-sim" class="hidden absolute inset-0 overflow-y-auto no-scrollbar p-4 space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-bold text-slate-800">Lot Simulation</h2>
+            <span class="px-2 py-0.5 rounded-full bg-sspsDark text-cyan-300 text-[10px] font-bold">Seeded</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed mb-3">
+            Occupancy comes from a server-side simulation: simulated drivers arrive and pick slots
+            according to the time of day. The same seed always gives the same lot, so demos can be replayed.
+          </p>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-200">
+              <div class="text-[10px] text-slate-400">Sim Time</div>
+              <div id="sim-time" class="text-sm font-extrabold text-slate-800 mt-0.5">--:--</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-200">
+              <div class="text-[10px] text-slate-400">Target Full</div>
+              <div id="sim-target" class="text-sm font-extrabold text-binusOrange mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-200">
+              <div class="text-[10px] text-slate-400">Seed</div>
+              <div id="sim-seed" class="text-sm font-extrabold text-binusBlue mt-0.5">--</div>
+            </div>
+          </div>
+
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-700">Time of day</span>
+            <span id="sim-hour-label" class="font-bold text-binusBlue">09:00</span>
+          </div>
+          <input id="sim-hour" type="range" min="0" max="1425" step="15" value="540" class="w-full"
+                 oninput="document.getElementById('sim-hour-label').textContent=fmtMinute(this.value)" />
+
+          <div class="flex gap-2 mt-3">
+            <input id="sim-seed-input" type="number" min="0" placeholder="Seed (blank = random)"
+                   class="flex-1 min-w-0 text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-binusBlue" />
+            <button onclick="generateLot()" class="bg-binusBlue hover:bg-blue-700 text-white font-bold text-xs px-4 rounded-xl shadow-md transition">Generate Lot</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-700">Fill lot to exactly</span>
+            <span id="sim-fill-label" class="font-bold text-binusOrange">50%</span>
+          </div>
+          <input id="sim-fill" type="range" min="0" max="100" step="5" value="50" class="w-full"
+                 oninput="document.getElementById('sim-fill-label').textContent=this.value+'% ('+Math.round(this.value*0.4)+'/40 cars)'" />
+          <button onclick="fillLot()" class="mt-3 w-full bg-binusOrange hover:bg-orange-600 text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition">Fill Lot</button>
+          <p class="text-[10px] text-slate-400 mt-1.5">Any setup from completely empty (0%) to completely full (100%). Uses the seed above if set.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Advance the clock</h3>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="stepLot(15)" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">+15 min</button>
+            <button onclick="stepLot(60)" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">+1 hour</button>
+            <button id="btn-live" onclick="toggleLive()" class="py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800">▶ Live</button>
+          </div>
+          <p class="text-[10px] text-slate-400">Live mode advances 5 simulated minutes every 2 seconds: cars leave, and new drivers arrive and pick slots.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Scenario Presets</h3>
+          <button onclick="applyScenario('sparse')" class="w-full flex items-center justify-between p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 transition text-left">
+            <div><div class="text-xs font-bold text-emerald-900">Early Morning (07:00)</div><div class="text-[11px] text-emerald-700">Lot is filling up (~45% full)</div></div>
+            <span class="text-emerald-600 font-bold text-lg">→</span>
+          </button>
+          <button onclick="applyScenario('busy')" class="w-full flex items-center justify-between p-3 rounded-xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 transition text-left">
+            <div><div class="text-xs font-bold text-orange-900">Class Rush (10:00)</div><div class="text-[11px] text-orange-700">Peak hours (~92% full)</div></div>
+            <span class="text-orange-600 font-bold text-lg">→</span>
+          </button>
+          <button onclick="applyScenario('evening')" class="w-full flex items-center justify-between p-3 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 transition text-left">
+            <div><div class="text-xs font-bold text-blue-900">Evening Class (18:00)</div><div class="text-[11px] text-blue-700">Emptying out (~40% full)</div></div>
+            <span class="text-binusBlue font-bold text-lg">→</span>
+          </button>
+          <button onclick="applyScenario('random')" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition text-left">
+            <div><div class="text-xs font-bold text-slate-800">Random Time &amp; Seed</div><div class="text-[11px] text-slate-500">Generate a fresh parking state</div></div>
+            <span class="text-slate-500 font-bold text-lg">↻</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input id="edit-mode" type="checkbox" class="mt-0.5 w-4 h-4 accent-binusOrange" onchange="onEditModeChange()" />
+            <span>
+              <span class="block text-xs font-bold text-slate-800">Sensor override mode</span>
+              <span class="block text-[11px] text-slate-500">While on, tapping a slot on the map flips it between free and occupied (like a manual sensor reading).</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: AI + GA ==================== -->
+      <section id="tab-ga" class="hidden absolute inset-0 overflow-y-auto no-scrollbar p-4 space-y-4">
+
+        <!-- Gemini: free text -> weight adjustments -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-bold text-slate-800">Tell the AI what you need</h3>
+            <span id="ai-source-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Gemini</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-2">The GA-trained default suits most drivers. Tell the AI about an exception (late, heavy bags, first visit, big car) in English or Bahasa Indonesia; it adjusts the weights for this request only.</p>
+          <textarea id="ai-text" rows="2" maxlength="1000" placeholder="e.g. Pertama kali ke kampus dan saya telat"
+                    class="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-binusBlue resize-none"></textarea>
+          <button id="btn-ask-ai" onclick="askAI()" class="mt-2 w-full bg-binusBlue hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-md transition">
+            Ask AI &amp; Find Spot
+          </button>
+          <div id="ai-result" class="hidden mt-3 p-3 rounded-xl bg-blue-50 border border-blue-100 text-[11px] text-slate-700 space-y-1">
+            <div id="ai-reason" class="font-semibold text-slate-800"></div>
+            <div id="ai-mult" class="text-slate-500"></div>
+            <div id="ai-error" class="hidden text-orange-700"></div>
+          </div>
+        </div>
+
+        <!-- Weight sliders -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Scoring Weights</h3>
+            <button onclick="resetToTrained()" class="text-[11px] font-bold text-binusBlue hover:underline">Reset to trained</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700">Short Drive from Gate</span>
+              <span id="val-drive" class="font-bold text-slate-600">--</span>
+            </div>
+            <input id="slider-drive" type="range" min="0" max="100" value="33" class="w-full" oninput="onSliderInput()" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700">Short Walk to Building</span>
+              <span id="val-walk" class="font-bold text-binusBlue">--</span>
+            </div>
+            <input id="slider-walk" type="range" min="0" max="100" value="33" class="w-full" oninput="onSliderInput()" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700">Easy Parking / Clearance</span>
+              <span id="val-clearance" class="font-bold text-binusOrange">--</span>
+            </div>
+            <input id="slider-clearance" type="range" min="0" max="100" value="33" class="w-full" oninput="onSliderInput()" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700">Obvious Spot (no lane change)</span>
+              <span id="val-obvious" class="font-bold text-emerald-600">--</span>
+            </div>
+            <input id="slider-obvious" type="range" min="0" max="100" value="25" class="w-full" oninput="onSliderInput()" />
+          </div>
+          <p class="text-[10px] text-slate-400">Percentages are normalised: only the ratio between factors matters.</p>
+          <button onclick="switchTab('map'); findBestSpot();" class="w-full bg-binusOrange hover:bg-orange-600 text-white font-bold text-xs py-3 rounded-xl shadow-md transition">
+            Find Best Spot With These Weights
+          </button>
+        </div>
+
+        <!-- GA training telemetry -->
+        <div class="bg-sspsDark text-white rounded-2xl p-4 shadow-md border border-cyan-500/20">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <span class="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">SSPS Engine</span>
+              <h2 class="text-base font-bold">Genetic Algorithm Training</h2>
+            </div>
+            <span id="ga-status" class="px-2.5 py-1 rounded-full bg-slate-500/20 text-slate-300 text-[10px] font-bold border border-slate-500/30">Untrained</span>
+          </div>
+          <p class="text-[11px] text-slate-300 mb-3">Goal: suggest the slot a driver takes at once, so nobody cruises around looking. The GA evolves the four weights to minimise the distance simulated drivers drive (route + cruising if they reject the suggestion), across every fill level from empty to full.</p>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-sspsPanel rounded-xl p-2.5 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">Search Saved</div>
+              <div id="ga-stat-fit" class="text-sm font-extrabold text-emerald-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-sspsPanel rounded-xl p-2.5 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">Accepted</div>
+              <div id="ga-stat-acc" class="text-sm font-extrabold text-cyan-300 mt-0.5">--</div>
+            </div>
+            <div class="bg-sspsPanel rounded-xl p-2.5 text-center border border-white/5">
+              <div class="text-[10px] text-slate-400">CO₂ / car</div>
+              <div id="ga-stat-co2" class="text-sm font-extrabold text-amber-300 mt-0.5">--</div>
+            </div>
+          </div>
+
+          <div class="bg-sspsPanel rounded-xl p-3 border border-white/5 mb-3">
+            <div class="flex items-center justify-between text-[10px] text-slate-300 mb-2">
+              <span class="font-semibold">Fitness (search saved) per generation</span>
+              <span class="flex items-center gap-2">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span>best</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-cyan-600 inline-block"></span>mean</span>
+              </span>
+            </div>
+            <svg viewBox="0 0 280 90" class="w-full h-24 overflow-visible">
+              <line x1="0" y1="80" x2="280" y2="80" stroke="#334155" stroke-width="1"/>
+              <line x1="0" y1="45" x2="280" y2="45" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/>
+              <line x1="0" y1="10" x2="280" y2="10" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/>
+              <polyline id="ga-chart-mean" fill="none" stroke="#0891B2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points=""/>
+              <polyline id="ga-chart-line" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points=""/>
+              <text x="140" y="48" id="ga-chart-empty" text-anchor="middle" fill="#64748B" font-size="10">Train the GA to view convergence</text>
+            </svg>
+          </div>
+
+          <div id="ga-learned" class="text-[11px] text-slate-300 mb-3">Learned weights: --</div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <label class="text-[10px] text-slate-400">Samples
+              <input id="ga-samples" type="number" min="50" max="2000" value="400" class="mt-1 w-full bg-sspsPanel border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </label>
+            <label class="text-[10px] text-slate-400">Generations
+              <input id="ga-generations" type="number" min="5" max="200" value="30" class="mt-1 w-full bg-sspsPanel border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </label>
+            <label class="text-[10px] text-slate-400">Population
+              <input id="ga-population" type="number" min="6" max="200" value="30" class="mt-1 w-full bg-sspsPanel border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </label>
+          </div>
+          <button id="btn-train" onclick="trainGA()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-3 rounded-xl shadow-md transition">
+            Train GA
+          </button>
+
+          <div id="ga-baselines" class="hidden mt-3 bg-sspsPanel rounded-xl p-3 border border-white/5">
+            <div class="text-[10px] font-semibold text-slate-300 mb-1.5">Held-out test set: GA vs simple rules</div>
+            <table class="w-full text-[11px]">
+              <thead><tr class="text-slate-500"><th class="text-left font-medium">Method</th><th class="text-right font-medium">m / car</th><th class="text-right font-medium">Saved</th><th class="text-right font-medium">Accept</th></tr></thead>
+              <tbody id="ga-baselines-body"></tbody>
+            </table>
+          </div>
+
+          <div id="ga-sweep" class="hidden mt-3 bg-sspsPanel rounded-xl p-3 border border-white/5">
+            <div class="flex items-center justify-between text-[10px] text-slate-300 mb-2">
+              <span class="font-semibold">Metres driven per car vs lot fill</span>
+              <span class="flex items-center gap-2">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-400 inline-block"></span>no app</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span>app</span>
+              </span>
+            </div>
+            <svg viewBox="0 0 280 110" class="w-full h-28 overflow-visible">
+              <line x1="24" y1="90" x2="276" y2="90" stroke="#334155" stroke-width="1"/>
+              <line x1="24" y1="10" x2="24" y2="90" stroke="#334155" stroke-width="1"/>
+              <g id="sweep-axis" fill="#64748B" font-size="7"></g>
+              <polyline id="sweep-noapp" fill="none" stroke="#FB7185" stroke-width="2" stroke-linejoin="round" points=""/>
+              <polyline id="sweep-app" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round" points=""/>
+              <g id="sweep-dots"></g>
+            </svg>
+            <div id="sweep-note" class="text-[10px] text-slate-400 mt-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PROFILE ==================== -->
+      <section id="tab-profile" class="hidden absolute inset-0 overflow-y-auto no-scrollbar p-4 space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-binusBlue text-white flex items-center justify-center font-extrabold text-xl shadow-md">
+            BM
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">BINUS Student</h2>
+            <p class="text-xs text-slate-500">NIM: 2602019482 • Computer Science</p>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-50 text-binusBlue text-[10px] font-bold">Active Permit</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Registered Vehicle</h3>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div class="text-sm font-bold text-slate-800">Honda Civic RS</div>
+              <div class="text-xs text-slate-500">B 2481 BIN • Metallic Blue</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-sspsDark text-white text-[10px] font-bold">SSPS ID</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Parking Lot Info</h3>
+          <div class="flex justify-between text-xs py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Zone</span>
+            <span class="font-semibold text-slate-800">Outdoor Multi-Lane Lot A</span>
+          </div>
+          <div class="flex justify-between text-xs py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Total Capacity</span>
+            <span class="font-semibold text-slate-800">40 Slots (4 Lanes)</span>
+          </div>
+          <div class="flex justify-between text-xs py-1.5">
+            <span class="text-slate-500">Optimizer</span>
+            <span class="font-semibold text-binusBlue">GA (min. search) + Gemini</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Custom Toast Message Box (No alert()) -->
+      <div id="toast" class="hidden absolute bottom-4 left-4 right-4 z-50 bg-sspsDark text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-white/10 text-center pop-in"></div>
+    </main>
+
+    <!-- Rounded Bottom Navigation Bar -->
+    <nav class="bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around shrink-0 z-30">
+      <button onclick="switchTab('map')" data-tab="map" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-binusBlue font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        <span class="text-[10px]">Map</span>
+      </button>
+      <button onclick="switchTab('sim')" data-tab="sim" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3"/></svg>
+        <span class="text-[10px]">Simulate</span>
+      </button>
+      <button onclick="switchTab('ga')" data-tab="ga" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px]">AI &amp; GA</span>
+      </button>
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span class="text-[10px]">Profile</span>
+      </button>
+    </nav>
+  </div>
+
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PARKING LOT GEOMETRY (4 Lanes A, B, C, D x 10 Slots = 40)
+    // =========================================================================
+    const LANES = [
+      { id: 'A', x: 56,  driveX: 33,  carSide: 'right' },
+      { id: 'B', x: 156, driveX: 133, carSide: 'right' },
+      { id: 'C', x: 256, driveX: 233, carSide: 'right' },
+      { id: 'D', x: 356, driveX: 333, carSide: 'right' }
+    ];
+    const ROWS = 10;
+    const SLOT_START_Y = 92;
+    const SLOT_H = 31;
+    const SLOT_GAP = 5;
+    const SLOT_W = 32;
+
+    const START_POS = { x: 133, y: 476 }; // Main Gate Entry on Lane B
+
+    let slots = [];
+    let selectedSlot = null;
+    let currentRoute = [];
+    let navTimer = null;
+    let userCarPos = { x: START_POS.x, y: START_POS.y, angle: -90 };
+
+    // Car colors for occupied slot icons
+    const CAR_COLORS = ['#E2E8F0', '#94A3B8', '#334155', '#EF4444', '#3B82F6', '#F59E0B', '#CBD5E1'];
+
+    function initSlots() {
+      slots = [];
+      LANES.forEach((lane, laneIdx) => {
+        for (let r = 0; r < ROWS; r++) {
+          const y = SLOT_START_Y + r * (SLOT_H + SLOT_GAP);
+          const id = `${lane.id}-${String(r + 1).padStart(2, '0')}`;
+          slots.push({
+            id,
+            lane: lane.id,
+            laneIdx,
+            row: r,
+            x: lane.x,
+            y,
+            driveX: lane.driveX,
+            centerX: lane.x + SLOT_W / 2,
+            centerY: y + SLOT_H / 2,
+            occupied: false,
+            carColor: CAR_COLORS[(laneIdx * 7 + r * 3) % CAR_COLORS.length]
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2. RENDER STATIC ENVIRONMENT (Arrows & Tree-Lined Medians)
+    // =========================================================================
+    function renderEnvironment() {
+      const arrowsLayer = document.getElementById('lane-arrows');
+      const treesLayer = document.getElementById('trees-layer');
+
+      // Yellow one-way directional arrows on driving lanes
+      let arrowHtml = '';
+      LANES.forEach((lane) => {
+        [150, 265, 380].forEach(ay => {
+          arrowHtml += `
+            <g transform="translate(${lane.driveX}, ${ay})">
+              <path d="M0 -8 L-5 0 H-2 V8 H2 V0 H5 Z" />
+            </g>
+          `;
+        });
+      });
+      arrowsLayer.innerHTML = arrowHtml;
+
+      // Tree canopies along the 3 median strips
+      let treeHtml = '';
+      [100, 200, 300].forEach(tx => {
+        for (let ty = 100; ty <= 440; ty += 38) {
+          const r1 = 8 + (ty % 3);
+          treeHtml += `
+            <circle cx="${tx}" cy="${ty}" r="${r1}" fill="#22C55E"/>
+            <circle cx="${tx - 2}" cy="${ty - 2}" r="${r1 * 0.65}" fill="#4ADE80"/>
+          `;
+        }
+      });
+      treesLayer.innerHTML = treeHtml;
+    }
+
+    // =========================================================================
+    // 3. RENDER SLOTS, ROUTE, TARGET PIN & USER CAR
+    // =========================================================================
+    function renderSlots() {
+      const layer = document.getElementById('slots-layer');
+      let html = '';
+
+      slots.forEach(s => {
+        const isSelected = selectedSlot && selectedSlot.id === s.id;
+        if (s.occupied) {
+          // Occupied slot with crisp top-down car icon
+          html += `
+            <g class="cursor-pointer" onclick="onSlotTap('${s.id}')">
+              <rect x="${s.x}" y="${s.y}" width="${SLOT_W}" height="${SLOT_H}" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1"/>
+              <!-- Top-down car body -->
+              <rect x="${s.x + 4}" y="${s.y + 6}" width="${SLOT_W - 8}" height="${SLOT_H - 12}" rx="4" fill="${s.carColor}"/>
+              <rect x="${s.x + 8}" y="${s.y + 9}" width="${SLOT_W - 16}" height="${SLOT_H - 18}" rx="2" fill="#0F172A" opacity="0.65"/>
+              <rect x="${s.x + 10}" y="${s.y + 11}" width="${SLOT_W - 20}" height="${SLOT_H - 22}" rx="1.5" fill="${s.carColor}" opacity="0.85"/>
+            </g>
+          `;
+        } else {
+          // Empty slot (Emerald Green outlined)
+          const stroke = isSelected ? '#F37021' : '#10B981';
+          const fill = isSelected ? 'rgba(243,112,33,0.28)' : 'rgba(16,185,129,0.20)';
+          html += `
+            <g class="cursor-pointer" onclick="onSlotTap('${s.id}')">
+              <rect x="${s.x}" y="${s.y}" width="${SLOT_W}" height="${SLOT_H}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${isSelected ? 2.2 : 1.4}"/>
+              <text x="${s.centerX}" y="${s.centerY + 3}" text-anchor="middle" fill="${isSelected ? '#FFF' : '#D1FAE5'}" font-size="7.5" font-weight="700">${s.id}</text>
+            </g>
+          `;
+        }
+      });
+
+      layer.innerHTML = html;
+      updateOccupancyBadge();
+    }
+
+    function updateOccupancyBadge() {
+      const free = slots.filter(s => !s.occupied).length;
+      document.getElementById('live-occupancy-badge').textContent = `${free}/${slots.length} Free`;
+    }
+
+    function renderUserCar() {
+      const layer = document.getElementById('user-car-layer');
+      layer.innerHTML = `
+        <g transform="translate(${userCarPos.x}, ${userCarPos.y}) rotate(${userCarPos.angle + 90})">
+          <circle r="13" fill="#0070C0" opacity="0.25" class="pulse-ring"/>
+          <circle r="9" fill="#0070C0" stroke="#FFFFFF" stroke-width="2.2"/>
+          <path d="M0 -5 L4 4 L0 2 L-4 4 Z" fill="#FFFFFF"/>
+        </g>
+      `;
+    }
+
+    function renderRoute(path, targetSlot) {
+      const routeLayer = document.getElementById('route-layer');
+      const pinLayer = document.getElementById('target-pin-layer');
+
+      if (!path || path.length === 0) {
+        routeLayer.innerHTML = '';
+        pinLayer.innerHTML = '';
+        return;
+      }
+
+      const pts = path.map(p => `${p.x},${p.y}`).join(' ');
+      routeLayer.innerHTML = `
+        <polyline points="${pts}" fill="none" stroke="#005BAC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+        <polyline points="${pts}" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 8" class="route-dash"/>
+      `;
+
+      if (targetSlot) {
+        pinLayer.innerHTML = `
+          <g transform="translate(${targetSlot.centerX}, ${targetSlot.centerY})">
+            <circle r="12" fill="#F37021" opacity="0.4" class="pulse-ring"/>
+            <circle r="7" fill="#F37021" stroke="#FFFFFF" stroke-width="2"/>
+            <text y="2.5" text-anchor="middle" fill="#FFFFFF" font-size="6.5" font-weight="800">P</text>
+          </g>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 4. BACKEND API (Django) — simulation, GA model, Gemini, recommendations
+    // =========================================================================
+    function getCookie(name) {
+      const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return m ? decodeURIComponent(m.pop()) : '';
+    }
+
+    async function api(path, body) {
+      const opts = body === undefined
+        ? { method: 'GET' }
+        : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }, body: JSON.stringify(body) };
+      let res;
+      try {
+        res = await fetch(path, opts);
+      } catch (e) {
+        showToast('Cannot reach the server. Is "python manage.py runserver" running?');
+        throw e;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || `Request failed (${res.status})`);
+        throw new Error(data.error || res.status);
+      }
+      return data;
+    }
+
+    const FEATURES = ['drive', 'walk', 'clearance', 'obvious'];
+    let trainedWeights = { drive: 0.25, walk: 0.25, clearance: 0.25, obvious: 0.25 };
+    let lastRecommendation = null;
+    let liveTimer = null;
+    let editMode = false;
+
+    function fmtMinute(m) {
+      m = parseInt(m, 10);
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+    const pct = x => `${Math.round(x * 100)}%`;
+
+    // ---- Lot state -------------------------------------------------------
+    function applyLot(data) {
+      const occ = {};
+      data.slots.forEach(s => { occ[s.id] = s.occupied; });
+      slots.forEach(s => { s.occupied = !!occ[s.id]; });
+      if (selectedSlot && selectedSlot.occupied) clearSelection();
+      renderSlots();
+      if (selectedSlot) renderRoute(currentRoute, selectedSlot);
+      document.getElementById('sim-time').textContent = data.sim_time;
+      document.getElementById('sim-target').textContent = pct(data.target_rate);
+      document.getElementById('sim-seed').textContent = data.seed;
+      document.getElementById('sim-hour').value = data.sim_minute - (data.sim_minute % 15);
+      document.getElementById('sim-hour-label').textContent = fmtMinute(data.sim_minute);
+      document.getElementById('status-clock').textContent = data.sim_time;
+    }
+
+    async function loadLot() { applyLot(await api('/api/lot/')); }
+
+    async function generateLot() {
+      const minute = parseInt(document.getElementById('sim-hour').value, 10);
+      const seedRaw = document.getElementById('sim-seed-input').value;
+      const body = { hour: Math.floor(minute / 60), minute: minute % 60 };
+      if (seedRaw !== '') body.seed = parseInt(seedRaw, 10);
+      clearSelection();
+      applyLot(await api('/api/lot/simulate/', body));
+      showToast(`Lot generated for ${fmtMinute(minute)}`);
+    }
+
+    async function applyScenario(name) {
+      clearSelection();
+      const data = await api('/api/lot/simulate/', { scenario: name });
+      applyLot(data);
+      switchTab('map');
+      showToast(`Scenario ${data.sim_time}: ${data.free}/${data.total} free`);
+    }
+
+    async function fillLot() {
+      const fill = parseInt(document.getElementById('sim-fill').value, 10);
+      const seedRaw = document.getElementById('sim-seed-input').value;
+      const body = { fill };
+      if (seedRaw !== '') body.seed = parseInt(seedRaw, 10);
+      clearSelection();
+      const data = await api('/api/lot/simulate/', body);
+      applyLot(data);
+      switchTab('map');
+      showToast(`Lot filled to ${fill}%: ${data.free}/${data.total} free`);
+    }
+
+    async function stepLot(minutes) {
+      const data = await api('/api/lot/step/', { minutes });
+      applyLot(data);
+      if (!liveTimer) showToast(`Advanced to ${data.sim_time} • ${data.free} free`);
+    }
+
+    function toggleLive() {
+      const btn = document.getElementById('btn-live');
+      if (liveTimer) {
+        clearInterval(liveTimer);
+        liveTimer = null;
+        btn.textContent = '▶ Live';
+        return;
+      }
+      btn.textContent = '■ Stop';
+      liveTimer = setInterval(() => stepLot(5).catch(() => toggleLive()), 2000);
+    }
+
+    function onEditModeChange() {
+      editMode = document.getElementById('edit-mode').checked;
+      if (editMode) { clearSelection(); switchTab('map'); }
+      showToast(editMode ? 'Sensor override ON: tap slots to flip them' : 'Sensor override OFF');
+    }
+
+    // ---- Weights & sliders ---------------------------------------------------
+    function readSliderWeights() {
+      const raw = {};
+      FEATURES.forEach(f => { raw[f] = parseInt(document.getElementById(`slider-${f}`).value, 10); });
+      const total = FEATURES.reduce((a, f) => a + raw[f], 0) || 1;
+      const w = {};
+      FEATURES.forEach(f => { w[f] = raw[f] / total; });
+      return w;
+    }
+
+    function setSliderWeights(w) {
+      FEATURES.forEach(f => { document.getElementById(`slider-${f}`).value = Math.round((w[f] || 0) * 100); });
+      onSliderInput();
+    }
+
+    function onSliderInput() {
+      const w = readSliderWeights();
+      FEATURES.forEach(f => { document.getElementById(`val-${f}`).textContent = pct(w[f]); });
+    }
+
+    function resetToTrained() {
+      setSliderWeights(trainedWeights);
+      showToast('Weights reset to the GA-trained model');
+    }
+
+    // ---- Recommendation --------------------------------------------------
+    async function findBestSpot() {
+      if (editMode) { showToast('Turn off sensor override mode first'); return; }
+      stopNavigation();
+      const data = await api('/api/recommend/', { weights: readSliderWeights() });
+      if (!data.best) {
+        clearSelection();
+        document.getElementById('slot-summary-title').textContent = 'Lot is full';
+        document.getElementById('slot-summary-sub').textContent = 'Do not enter: no cruising, no wasted CO₂';
+        showToast(data.message || 'Lot is full');
+        return;
+      }
+      lastRecommendation = data;
+      const slot = slots.find(s => s.id === data.best.id);
+      selectSlot(slot, true);
+      const f = data.best.features;
+      const t = data.best.trip;
+      document.getElementById('slot-summary-sub').textContent =
+        `≈${Math.round(t.metres)} m • ${Math.round(t.seconds)} s • ${t.co2_g} g CO₂ • score ${pct(data.best.score)}`;
+      showToast(`Best spot ${slot.id} (${pct(data.best.score)} match)`);
+    }
+
+    // ---- Gemini ------------------------------------------------------------
+    async function askAI() {
+      const text = document.getElementById('ai-text').value.trim();
+      if (!text) { showToast('Type what you need first'); return; }
+      const btn = document.getElementById('btn-ask-ai');
+      btn.disabled = true; btn.textContent = 'Thinking...';
+      try {
+        const data = await api('/api/interpret/', { text });
+        setSliderWeights(data.weights);
+        const badge = document.getElementById('ai-source-badge');
+        const isGemini = data.source.startsWith('gemini');
+        badge.textContent = isGemini ? data.source.replace('gemini:', '') : 'Offline rules';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold ' +
+          (isGemini ? 'bg-blue-100 text-binusBlue' : 'bg-amber-100 text-amber-800');
+        document.getElementById('ai-result').classList.remove('hidden');
+        document.getElementById('ai-reason').textContent = data.reason;
+        document.getElementById('ai-mult').textContent = 'Multipliers: ' +
+          FEATURES.map(f => `${f} ×${data.multipliers[f]}`).join(' • ');
+        const err = document.getElementById('ai-error');
+        err.classList.toggle('hidden', !data.error);
+        err.textContent = data.error || '';
+        switchTab('map');
+        await findBestSpot();
+      } finally {
+        btn.disabled = false; btn.textContent = 'Ask AI & Find Spot';
+      }
+    }
+
+    // ---- GA training --------------------------------------------------------
+    function renderModel(m) {
+      trainedWeights = m.weights;
+      const status = document.getElementById('ga-status');
+      if (!m.trained) {
+        status.textContent = 'Untrained';
+        document.getElementById('ga-learned').textContent = 'Learned weights: none yet (using equal weights)';
+        return;
+      }
+      status.textContent = `Model #${m.id}`;
+      status.className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30';
+      document.getElementById('ga-stat-fit').textContent = pct(m.test_fitness);
+      document.getElementById('ga-stat-acc').textContent = pct(m.test_acceptance);
+      document.getElementById('ga-stat-co2').textContent = `−${m.saved_per_car.co2_g} g`;
+      const ra = m.real_acceptance && m.real_acceptance.count
+        ? ` Real users took the suggestion ${pct(m.real_acceptance.rate)} of ${m.real_acceptance.count} times.` : '';
+      document.getElementById('ga-learned').textContent =
+        `Learned: drive ${pct(m.weights.drive)} • walk ${pct(m.weights.walk)} • clearance ${pct(m.weights.clearance)} • obvious ${pct(m.weights.obvious)}. ` +
+        `Per car: ${m.test_no_app_m} m without app → ${m.test_app_m} m with app (−${Math.round(m.saved_per_car.seconds)} s).` + ra;
+      updateGAChart(m.history_best, m.history_mean);
+
+      const names = { equal_weights: 'Equal weights', nearest_to_gate: 'Nearest to gate',
+                      nearest_to_building: 'Nearest to building', driver_preference: "Drivers' own taste", no_app: 'No app' };
+      const rows = [['GA (trained)', m.test_app_m, m.test_fitness, m.test_acceptance]];
+      Object.entries(m.baselines || {}).forEach(([k, v]) => rows.push([names[k] || k, v.app_m, v.fitness, v.acceptance]));
+      document.getElementById('ga-baselines-body').innerHTML = rows.map((r, i) => `
+        <tr class="${i === 0 ? 'text-emerald-300 font-bold' : 'text-slate-300'}">
+          <td class="py-0.5">${r[0]}</td><td class="text-right">${r[1]}</td>
+          <td class="text-right">${pct(r[2])}</td><td class="text-right">${r[3] === null ? '–' : pct(r[3])}</td>
+        </tr>`).join('');
+      document.getElementById('ga-baselines').classList.remove('hidden');
+      renderSweep(m.sweep || []);
+    }
+
+    function renderSweep(rows) {
+      if (!rows.length) return;
+      document.getElementById('ga-sweep').classList.remove('hidden');
+      const maxM = Math.max(...rows.map(r => Math.max(r.no_app_m, r.app_m))) * 1.1 || 1;
+      const X = p => 24 + (p / 100) * 252;
+      const Y = m => 90 - (m / maxM) * 80;
+      const line = key => rows.map(r => `${X(r.fill_pct).toFixed(1)},${Y(r[key]).toFixed(1)}`).join(' ');
+      document.getElementById('sweep-noapp').setAttribute('points', line('no_app_m'));
+      document.getElementById('sweep-app').setAttribute('points', line('app_m'));
+      document.getElementById('sweep-dots').innerHTML = rows.map(r =>
+        `<circle cx="${X(r.fill_pct)}" cy="${Y(r.app_m)}" r="1.8" fill="#10B981"/>`).join('');
+      let axis = '';
+      [0, 25, 50, 75, 100].forEach(p => { axis += `<text x="${X(p)}" y="100" text-anchor="middle">${p}%</text>`; });
+      [0, 0.5, 1].forEach(f => { axis += `<text x="20" y="${Y(maxM / 1.1 * f) + 2}" text-anchor="end">${Math.round(maxM / 1.1 * f)}</text>`; });
+      document.getElementById('sweep-axis').innerHTML = axis;
+      const worst = rows.filter(r => r.saved_pct < 0).map(r => r.fill_pct + '%');
+      const busy = rows.filter(r => r.fill_pct >= 70 && r.fill_pct < 100);
+      const avgBusy = busy.length ? Math.round(busy.reduce((a, r) => a + r.saved_pct, 0) / busy.length) : 0;
+      document.getElementById('sweep-note').textContent =
+        `Busy lot (70–90%): app saves ~${avgBusy}% of driving.` +
+        (worst.length ? ` At ${worst.join(', ')} fill the app is not better than no app: drivers find a spot on their own.` : '') +
+        ' At 100% the app tells drivers not to enter.';
+    }
+
+    async function loadModel() {
+      const m = await api('/api/model/');
+      renderModel(m);
+      setSliderWeights(m.weights);
+    }
+
+    async function trainGA() {
+      const btn = document.getElementById('btn-train');
+      btn.disabled = true; btn.textContent = 'Training...';
+      try {
+        const m = await api('/api/model/train/', {
+          samples: parseInt(document.getElementById('ga-samples').value, 10),
+          generations: parseInt(document.getElementById('ga-generations').value, 10),
+          population: parseInt(document.getElementById('ga-population').value, 10),
+        });
+        renderModel(m);
+        setSliderWeights(m.weights);
+        showToast(`GA trained: test fitness ${pct(m.test_fitness)}`);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Train GA';
+      }
+    }
+
+    function updateGAChart(best, mean) {
+      const empty = document.getElementById('ga-chart-empty');
+      if (empty) empty.style.display = 'none';
+      const all = best.concat(mean || []);
+      const min = Math.min(...all) - 0.02;
+      const max = Math.max(...all) + 0.02;
+      const range = Math.max(0.05, max - min);
+      const toPts = arr => arr.map((val, i) => {
+        const x = (i / Math.max(1, arr.length - 1)) * 280;
+        const y = 80 - ((val - min) / range) * 68;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('ga-chart-line').setAttribute('points', toPts(best));
+      document.getElementById('ga-chart-mean').setAttribute('points', toPts(mean || []));
+    }
+
+    // =========================================================================
+    // 6. SLOT SELECTION, ROUTE BUILDING & GOOGLE MAPS NAVIGATION
+    // =========================================================================
+    function buildLaneRoute(targetSlot) {
+      const pts = [{ x: userCarPos.x, y: userCarPos.y }];
+      const bottomRoadY = 476;
+
+      // Move to bottom access road if switching lanes
+      if (Math.abs(userCarPos.x - targetSlot.driveX) > 10) {
+        pts.push({ x: userCarPos.x, y: bottomRoadY });
+        pts.push({ x: targetSlot.driveX, y: bottomRoadY });
+      }
+      // Head north along target lane driving aisle
+      pts.push({ x: targetSlot.driveX, y: targetSlot.centerY });
+      // Turn right into the parking slot
+      pts.push({ x: targetSlot.centerX, y: targetSlot.centerY });
+      return pts;
+    }
+
+    function selectSlot(slot, isGAWinner = false) {
+      selectedSlot = slot;
+      currentRoute = buildLaneRoute(slot);
+      renderSlots();
+      renderRoute(currentRoute, slot);
+
+      document.getElementById('slot-summary-icon').textContent = slot.id.split('-')[0];
+      document.getElementById('slot-summary-title').textContent = `Slot ${slot.id} • Lane ${slot.lane}`;
+      document.getElementById('slot-summary-sub').textContent = isGAWinner
+        ? 'Best match for your weights'
+        : 'Manual selection • Ready to navigate';
+      document.getElementById('slot-summary-badge').classList.toggle('hidden', !isGAWinner);
+      document.getElementById('btn-start-nav').disabled = false;
+    }
+
+    function clearSelection() {
+      stopNavigation();
+      selectedSlot = null;
+      currentRoute = [];
+      renderRoute([], null);
+      document.getElementById('slot-summary-icon').textContent = 'P';
+      document.getElementById('slot-summary-title').textContent = 'Ready to find a spot';
+      document.getElementById('slot-summary-sub').textContent = 'Find best spot or tap a green slot';
+      document.getElementById('slot-summary-badge').classList.add('hidden');
+      document.getElementById('btn-start-nav').disabled = true;
+    }
+
+    async function onSlotTap(id) {
+      const slot = slots.find(s => s.id === id);
+      if (!slot) return;
+      if (editMode) {
+        applyLot(await api(`/api/lot/slot/${id}/toggle/`, {}));
+        return;
+      }
+      if (slot.occupied) {
+        showToast(`Slot ${slot.id} is occupied.`);
+        return;
+      }
+      stopNavigation();
+      selectSlot(slot, false);
+    }
+
+    function startNavigation() {
+      if (!selectedSlot || currentRoute.length < 2) return;
+      stopNavigation();
+
+      // Log the choice: real user choices become GA training data
+      api('/api/choices/', {
+        slot_id: selectedSlot.id,
+        recommended_slot: lastRecommendation && lastRecommendation.best ? lastRecommendation.best.id : '',
+        weights: readSliderWeights(),
+      }).catch(() => {});
+
+      // Show Google Maps floating banner
+      document.getElementById('map-hint-pill').classList.add('hidden');
+      document.getElementById('nav-banner').classList.remove('hidden');
+      document.getElementById('nav-target-label').textContent = `Slot ${selectedSlot.id}`;
+
+      let segIdx = 0;
+      let t = 0;
+      const speed = 0.045;
+
+      navTimer = setInterval(() => {
+        const p1 = currentRoute[segIdx];
+        const p2 = currentRoute[segIdx + 1];
+        if (!p1 || !p2) {
+          clearInterval(navTimer);
+          navTimer = null;
+          document.getElementById('nav-instruction').textContent = `You have arrived at Slot ${selectedSlot.id}!`;
+          document.getElementById('nav-dist-eta').textContent = '0m • Parked';
+          showToast(`Arrived at Slot ${selectedSlot.id}!`);
+          return;
+        }
+
+        t += speed;
+        if (t >= 1) {
+          userCarPos.x = p2.x;
+          userCarPos.y = p2.y;
+          segIdx++;
+          t = 0;
+        } else {
+          userCarPos.x = p1.x + (p2.x - p1.x) * t;
+          userCarPos.y = p1.y + (p2.y - p1.y) * t;
+        }
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        userCarPos.angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+        // Update turn-by-turn text
+        const rem = Math.max(2, Math.round((currentRoute.length - segIdx - t) * 14));
+        document.getElementById('nav-dist-eta').textContent = `${rem}m • ~1 min`;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          document.getElementById('nav-instruction').textContent = `Head north on Lane ${selectedSlot.lane}`;
+        } else if (segIdx === currentRoute.length - 2) {
+          document.getElementById('nav-instruction').textContent = `Turn right into Slot ${selectedSlot.id}`;
+        } else {
+          document.getElementById('nav-instruction').textContent = `Proceed along access road`;
+        }
+
+        renderUserCar();
+      }, 30);
+    }
+
+    function stopNavigation() {
+      if (navTimer) {
+        clearInterval(navTimer);
+        navTimer = null;
+      }
+      document.getElementById('nav-banner').classList.add('hidden');
+      document.getElementById('map-hint-pill').classList.remove('hidden');
+      // Reset car to entrance gate for next demo run
+      userCarPos = { x: START_POS.x, y: START_POS.y, angle: -90 };
+      renderUserCar();
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION TABS, CLOCK & TOAST
+    // =========================================================================
+    function switchTab(tabId) {
+      ['map', 'sim', 'ga', 'profile'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tabId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('text-binusBlue', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-slate-400', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // Initialize app on load
+    window.onload = async () => {
+      initSlots();
+      renderEnvironment();
+      renderSlots();
+      renderUserCar();
+      onSliderInput();
+      try {
+        await Promise.all([loadLot(), loadModel()]);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+  </script>
+</body>
+</html>

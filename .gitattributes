@@ -1,0 +1,8 @@
+# Keep CRLF line endings in the working copy on every machine.
+* text=auto eol=crlf
+
+# Never touch binaries.
+*.sqlite3 binary
+*.png binary
+*.jpg binary
+*.ico binary
