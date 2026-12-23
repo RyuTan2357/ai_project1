@@ -14,7 +14,10 @@ def weights_dict(w):
 
 
 def weights_from_dict(d):
-    return lot.normalise([float(d.get(k, 0)) for k in lot.FEATURES])
+    try:
+        return lot.normalise([float(d.get(k, 0)) for k in lot.FEATURES])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("'weights' values must be numbers") from exc
 
 
 # ---------------------------------------------------------------- lot state

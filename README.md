@@ -75,11 +75,15 @@ the one drivers accept.
 
 ## Results (seed 42, 400 samples, 200 lots per fill level)
 
-- Held-out test: 203.6 m driven per car without the app vs 71.5 m with it (65% saved),
+- Held-out test: 203.6 m driven per car without the app vs 71.1 m with it (65% saved),
   88% of suggestions accepted at once, ≈33 g CO2 and ≈48 s saved per car.
 - The GA beats single-factor rules clearly (nearest to gate 38%, nearest to building 23%) and
   beats equal weights and the drivers' own average taste by about 2 points (63%).
-- Savings grow with occupancy: about 50-55% at 10-50% full, 72-77% at 70-90% full.
+- Savings grow with occupancy: about 50-56% at 10-50% full, 72-78% at 70-90% full.
 - **In an empty lot the app is worse than no app (≈ -40%)**: drivers find a good slot near the
-  gate by themselves, while one global weight vector sends them further. A possible
-  extension: separate weights per occupancy band.
+  gate by themselves, while the suggested slot is often rejected and followed by cruising.
+- Separate weights per occupancy band (0-35%, 35-70%, 70-100%) were tested over three runs:
+  +0.5 to +2.3 points overall and no change in the empty lot (-31% to -35%), so one weight
+  vector is kept. The empty-lot result comes from the driver model: a suggestion must be within
+  the driver's tolerance of their best free slot, while without the app any slot meeting their
+  aspiration is taken.

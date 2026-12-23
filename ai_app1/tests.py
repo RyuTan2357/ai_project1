@@ -117,6 +117,20 @@ class GeminiFallbackTests(TestCase):
         self.assertIn("error", out)
 
 
+    def test_malformed_gemini_reply_falls_back(self):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.read.return_value = json.dumps({"candidates": [{"content": {"parts": [{"text": "[1, 2]"}]}}]}).encode()
+        with mock.patch("urllib.request.urlopen", return_value=resp):
+            out = gemini.interpret("late", api_key="some-key")
+        self.assertEqual(out["source"], "fallback")
+
+    def test_dropped_connection_falls_back(self):
+        import http.client
+        with mock.patch("urllib.request.urlopen", side_effect=http.client.RemoteDisconnected("bye")):
+            out = gemini.interpret("late", api_key="some-key")
+        self.assertEqual(out["source"], "fallback")
+
     def test_gemini_response_is_parsed_and_clamped(self):
         fake = {"candidates": [{"content": {"parts": [{"text": json.dumps(
             {"drive": 5, "walk": 1.5, "clearance": 0.1, "obvious": 1, "reason": "ok"})}]}}]}
@@ -195,6 +209,11 @@ class ApiTests(TestCase):
         r = self.post("/api/choices/", {"slot_id": rec, "recommended_slot": rec}).json()
         self.assertEqual(ChoiceLog.objects.count(), 1)
         self.assertEqual(r["real_acceptance"], {"count": 1, "rate": 1.0})
+
+    def test_non_numeric_weights_are_400(self):
+        r = self.post("/api/recommend/", {"weights": {"drive": "abc"}})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.post("/api/choices/", {"slot_id": "A-01", "weights": [1, 2]}).status_code, 400)
 
     def test_validation_errors_are_400(self):
         self.assertEqual(self.post("/api/model/train/", {"generations": 9999}).status_code, 400)

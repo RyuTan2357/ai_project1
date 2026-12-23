@@ -8,10 +8,10 @@ per factor, applied on top of the default.
 No API key? `interpret()` falls back to a keyword rule set (English +
 Bahasa Indonesia) so the app still works offline and in tests.
 """
+import http.client
 import json
 import os
 import re
-import urllib.error
 import urllib.request
 
 from . import lot
@@ -127,7 +127,7 @@ def interpret(text, api_key=None):
     if key:
         try:
             return gemini_interpret(text, key)
-        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, ValueError) as exc:
+        except (OSError, http.client.HTTPException, KeyError, IndexError, TypeError, AttributeError, ValueError) as exc:
             out = fallback_interpret(text)
             out["source"] = "fallback"
             out["error"] = f"Gemini call failed ({type(exc).__name__}); used keyword rules."

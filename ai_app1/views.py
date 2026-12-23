@@ -126,5 +126,7 @@ def recommend(request):
 @api
 def choices(request):
     d = _body(request)
-    return services.log_choice(str(d.get("slot_id", "")), d.get("recommended_slot"),
-                               d.get("weights"))
+    weights = d.get("weights")
+    if weights is not None and not isinstance(weights, dict):
+        raise ValueError("'weights' must be an object like {drive, walk, clearance, obvious}")
+    return services.log_choice(str(d.get("slot_id", "")), d.get("recommended_slot"), weights)

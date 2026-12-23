@@ -175,7 +175,6 @@ def cruise(driver, occupied, start_lane="B", start_y=lot.BOTTOM_ROAD_Y,
                     return here + PARK_IN, s.id
             dist += (y - LANE_TOP_Y) + RETURN_LEN
             y = lot.BOTTOM_ROAD_Y
-        order = LANE_ORDER
     return dist, None
 
 
